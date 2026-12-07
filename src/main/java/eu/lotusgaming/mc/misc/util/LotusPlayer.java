@@ -5,10 +5,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.main.Main;
 import eu.lotusgaming.mc.misc.MySQL;
 import eu.lotusgaming.mc.misc.ScoreboardState;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
 
 public class LotusPlayer {
 	
@@ -18,7 +19,7 @@ public class LotusPlayer {
 	@SuppressWarnings("unused")
 	private boolean isOnline, isStaff, isBanned, isMuted, allowTPA, allowMSG, existLGAccount;
 	private ScoreboardState sbState;
-	private ProxiedPlayer proxiedPlayer;
+	private Player proxiedPlayer;
 	
 	/**
 	 * Constructor class
@@ -59,7 +60,7 @@ public class LotusPlayer {
 				this.allowMSG = rs.getBoolean("allowMSG");
 				this.existLGAccount = true;
 				this.colorCode = getColorCodeFromDB(rs.getString("playerGroup"));
-				this.proxiedPlayer = Main.main.getProxy().getPlayer(rs.getString("name"));
+				this.proxiedPlayer = Main.main.getProxy().getPlayer(rs.getString("name")).orElse(null);
 				int sbState = rs.getInt("scoreboardState");
 				switch(sbState) {
 				case 0:
@@ -110,7 +111,7 @@ public class LotusPlayer {
 	 * Constructor class
 	 * @param player - needed to get the correct data for according player.
 	 */
-	public LotusPlayer(ProxiedPlayer player) {
+	public LotusPlayer(Player player) {
 		try(PreparedStatement ps = MySQL.getConnection().prepareStatement("SELECT * FROM mc_users WHERE mcuuid = ?")){
 			ps.setString(1, player.getUniqueId().toString());
 			ResultSet rs = ps.executeQuery();
@@ -480,10 +481,10 @@ public class LotusPlayer {
 	 }
 	 
 	 /**
-	  * Returns the ProxiedPlayer Instance - might be null!
-	  * @return the ProxiedPlayer Instance
+	  * Returns the Player Instance - might be null!
+	  * @return the Player Instance
 	  */
-	 public ProxiedPlayer getPlayerInstance() {
+	 public Player getPlayerInstance() {
 		 return proxiedPlayer;
 	 }
 }

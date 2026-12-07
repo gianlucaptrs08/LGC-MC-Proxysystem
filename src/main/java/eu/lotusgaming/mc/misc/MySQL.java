@@ -15,10 +15,12 @@ public class MySQL {
 	public static void connect(String host, String port, String database, String username, String password) {
 		if(!isConnected()) {
 			try {
+				//velocity has no mysql driver on board, we ship our own and have to load it by hand
+				Class.forName("com.mysql.cj.jdbc.Driver");
 				connection = DriverManager.getConnection("jdbc:mysql://" + host + ":" + port + "/" + database + "?autoReconnect=true", username, password);
 				Main.logger.info(sqlprefix + "Connected successfully.");
-			}catch (SQLException e) {
-				Main.logger.severe(sqlprefix + "Couldn't connect to DB-Server. Error: " + e.getMessage());
+			}catch (SQLException | ClassNotFoundException e) {
+				Main.logger.error(sqlprefix + "Couldn't connect to DB-Server. Error: " + e.getMessage());
 			}
 		}
 	}
@@ -29,7 +31,7 @@ public class MySQL {
 				connection.close();
 				Main.logger.info(sqlprefix + "Disconnected successfully.");
 			}catch (SQLException e) {
-				Main.logger.severe(sqlprefix + "Couldn't disconnect from DB-Server. Error: " + e.getMessage());
+				Main.logger.error(sqlprefix + "Couldn't disconnect from DB-Server. Error: " + e.getMessage());
 			}
 		}
 	}

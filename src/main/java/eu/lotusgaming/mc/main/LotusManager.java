@@ -3,12 +3,15 @@ package eu.lotusgaming.mc.main;
 import java.io.File;
 import java.io.IOException;
 
+import com.velocitypowered.api.command.CommandManager;
+import com.velocitypowered.api.command.SimpleCommand;
 import org.simpleyaml.configuration.file.YamlFile;
 
 import eu.lotusgaming.mc.bot.command.MC_Verify;
 import eu.lotusgaming.mc.bot.event.ChatBridgeToDiscord;
 import eu.lotusgaming.mc.game.command.HubCommand;
 import eu.lotusgaming.mc.game.command.MC_VerifyIG;
+import eu.lotusgaming.mc.game.command.StaffchatCommand;
 import eu.lotusgaming.mc.game.command.punishments.WarnCommand;
 import eu.lotusgaming.mc.game.event.ChatBridgeInfoReceiver;
 import eu.lotusgaming.mc.game.event.MaintenanceHandler;
@@ -57,12 +60,10 @@ public class LotusManager {
 	public void init() {
 		long current = System.currentTimeMillis();
 		
-		Main.main.getProxy().getPluginManager().registerCommand(Main.main, new HubCommand("hub"));
-		Main.main.getProxy().getPluginManager().registerCommand(Main.main, new HubCommand("lobby"));
-		Main.main.getProxy().getPluginManager().registerCommand(Main.main, new HubCommand("l"));
-		Main.main.getProxy().getPluginManager().registerCommand(Main.main, new MC_VerifyIG("verify"));
+		registerCommand(new HubCommand(), "hub", "lobby", "l");
+		registerCommand(new MC_VerifyIG(), "verify");
 		
-		Main.main.getProxy().getPluginManager().registerListener(Main.main, new MaintenanceHandler());
+		Main.main.getProxy().getEventManager().register(Main.main, new MaintenanceHandler());
 		
 		Main.logger.info("Initialisation took " + (System.currentTimeMillis() - current) + "ms.");
 	}
@@ -72,11 +73,12 @@ public class LotusManager {
 		
 		jda.addEventListener(new MC_Verify(jda));
 		
-		Main.main.getProxy().getPluginManager().registerCommand(Main.main, new WarnCommand("warn", jda));
+		registerCommand(new WarnCommand(jda), "warn");
+		registerCommand(new StaffchatCommand(jda), "sc", "staffchat");
 		
-		Main.main.getProxy().getPluginManager().registerListener(Main.main, new ChatBridgeToDiscord(jda));
-		Main.main.getProxy().getPluginManager().registerListener(Main.main, new UserLogEventsDCB(jda));
-		Main.main.getProxy().getPluginManager().registerListener(Main.main, new ChatBridgeInfoReceiver(jda));
+		Main.main.getProxy().getEventManager().register(Main.main, new ChatBridgeToDiscord(jda));
+		Main.main.getProxy().getEventManager().register(Main.main, new UserLogEventsDCB(jda));
+		Main.main.getProxy().getEventManager().register(Main.main, new ChatBridgeInfoReceiver(jda));
 
 		Main.logger.info("Initialisation with JDA took " + (System.currentTimeMillis() - current) + "ms.");
 	}
@@ -92,6 +94,11 @@ public class LotusManager {
 		lc.initPlayerLanguages();
 		
 		Main.logger.info("Post-Initialisation took " + (System.currentTimeMillis() - current) + "ms.");
+	}
+	
+	private void registerCommand(SimpleCommand command, String name, String... aliases) {
+		CommandManager cm = Main.main.getProxy().getCommandManager();
+		cm.register(cm.metaBuilder(name).aliases(aliases).plugin(Main.main).build(), command);
 	}
 
 }

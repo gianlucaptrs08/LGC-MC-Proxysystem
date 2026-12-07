@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.main.LotusController;
 
 public class ChatBridgeUtils {
@@ -85,6 +87,11 @@ public class ChatBridgeUtils {
 		map.put(skyblock, "skyblock");
 		map.put(farmserver, "farmserver");
 		return map;
+	}
+	
+	//returns the name of the server the player is on, or "" if he is not connected to one
+	public static String getServerName(Player player) {
+		return player.getCurrentServer().map(server -> server.getServerInfo().getName()).orElse("");
 	}
 	
 	public static HashMap<ChatbridgeEnums, Boolean> getChatbridgeSettings(UUID uuid){

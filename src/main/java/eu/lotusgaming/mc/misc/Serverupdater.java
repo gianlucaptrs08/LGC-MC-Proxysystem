@@ -5,21 +5,20 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.concurrent.TimeUnit;
 
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.main.Main;
-import net.md_5.bungee.api.ProxyServer;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
 
 public class Serverupdater {
 	
 	public static void startScheduler() {
-		ProxyServer.getInstance().getScheduler().schedule(Main.main, () -> {
+		Main.main.getProxy().getScheduler().buildTask(Main.main, () -> {
 			try {
 				PreparedStatement ps = MySQL.getConnection().prepareStatement("UPDATE mc_serverstats SET currentPlayers = ?, currentStaffs = ?, maxPlayers = ?, ram_usage = ?, ram_alloc = ?, lastUpdated = ? WHERE servername = ?");
 				int allPlayers = 0;
 				int staffPlayers = 0;
-				@SuppressWarnings("deprecation")
-				int maxPlayers = ProxyServer.getInstance().getConfig().getPlayerLimit();
-				for(ProxiedPlayer all : ProxyServer.getInstance().getPlayers()) {
+				int maxPlayers = Main.main.getProxy().getConfiguration().getShowMaxPlayers();
+				for(Player all : Main.main.getProxy().getAllPlayers()) {
 					allPlayers++;
 					if(all.hasPermission("lgc.isStaff")) {
 						staffPlayers++;
@@ -37,7 +36,7 @@ public class Serverupdater {
 				e.printStackTrace();
 			}
 			
-		}, 0, 10, TimeUnit.SECONDS);
+		}).repeat(10, TimeUnit.SECONDS).schedule();
 	}
 	
 	public static void setOnlineStatus(boolean status) {

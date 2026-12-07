@@ -33,7 +33,7 @@ public class BotMain {
 			builder.addEventListeners(new ChatBridgeToMinecraft());
 			builder.build();
 		}else {
-			Main.logger.severe("Invalid or no bot token provided!");
+			Main.logger.error("Invalid or no bot token provided!");
 		}
 	}
 

@@ -1,36 +1,38 @@
 //Created by Chris Wille at 09.02.2024
 package eu.lotusgaming.mc.game.command;
 
+import java.util.Optional;
+
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
+
 import eu.lotusgaming.mc.main.LotusController;
 import eu.lotusgaming.mc.main.Main;
+import eu.lotusgaming.mc.misc.ChatBridgeUtils;
 import eu.lotusgaming.mc.misc.Prefix;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.CommandSender;
-import net.md_5.bungee.api.ProxyServer;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.config.ServerInfo;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
-import net.md_5.bungee.api.plugin.Command;
 
-public class HubCommand extends Command{
-
-	public HubCommand(String name) {
-		super(name);
-	}
+public class HubCommand implements SimpleCommand{
 
 	@Override
-	public void execute(CommandSender sender, String[] args) {
-		if(!(sender instanceof ProxiedPlayer)) {
+	public void execute(Invocation invocation) {
+		CommandSource sender = invocation.source();
+		if(!(sender instanceof Player)) {
 			Main.logger.info("This command is only for ingame usage!");
 		}else {
-			ProxiedPlayer player = (ProxiedPlayer) sender;
+			Player player = (Player) sender;
 			LotusController lc = new LotusController();
-			if(player.getServer().getInfo().getName().equalsIgnoreCase("lobby")) {
-				player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§yYou're already on the lobby server."));
+			if(ChatBridgeUtils.getServerName(player).equalsIgnoreCase("lobby")) {
+				player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§yYou're already on the lobby server."));
 			}else {
-				player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§aSending to the lobby server..."));
-				ServerInfo info = ProxyServer.getInstance().getServerInfo("lobby");
-				player.connect(info);
+				Optional<RegisteredServer> lobby = Main.main.getProxy().getServer("lobby");
+				if(lobby.isPresent()) {
+					player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§aSending to the lobby server..."));
+					player.createConnectionRequest(lobby.get()).fireAndForget();
+				}else {
+					Main.logger.error("There is no server called 'lobby' in the velocity.toml!");
+				}
 			}
 		}
 	}

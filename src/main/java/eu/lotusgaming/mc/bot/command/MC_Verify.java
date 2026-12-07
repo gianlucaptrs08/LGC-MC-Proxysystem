@@ -3,6 +3,8 @@ package eu.lotusgaming.mc.bot.command;
 
 import java.util.Random;
 
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.main.Main;
 import eu.lotusgaming.mc.misc.ChatBridgeUtils;
 import eu.lotusgaming.mc.misc.VerifyUtils;
@@ -12,8 +14,6 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
-import net.md_5.bungee.api.ProxyServer;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
 
 public class MC_Verify extends ListenerAdapter{
 	
@@ -39,14 +39,14 @@ public class MC_Verify extends ListenerAdapter{
 							event.deferReply(true).addContent("Hey, this Discord Account is already connected with a Minecraft Account!\nThe Account is ``" + name + "`` / ``" + uuid + "``").queue();
 						}else {
 							String playername = event.getOption("playername").getAsString();
-							ProxiedPlayer target = ProxyServer.getInstance().getPlayer(playername);
+							Player target = Main.main.getProxy().getPlayer(playername).orElse(null);
 							if(target == null) {
 								event.deferReply(true).addContent("It seems you are not online - you need to be online in order to verify yourself!").queue();
 							}else {
 								String code = random(1000, 9999) + "-" + random(1000, 9999);
 								event.reply("You are online! Verify yourself now with this verification code: ``" + code + "``.\nThe command to verify is ``/verify discord " + code + "``.").queue();
-								Main.hashName.put(target.getName(), code);
-								Main.hashId.put(target.getName(), event.getUser().getIdLong());
+								Main.hashName.put(target.getUsername(), code);
+								Main.hashId.put(target.getUsername(), event.getUser().getIdLong());
 							}
 						}
 					}

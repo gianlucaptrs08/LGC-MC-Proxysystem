@@ -5,68 +5,54 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.HashMap;
 
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.player.PlayerChatEvent;
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.main.LotusController;
 import eu.lotusgaming.mc.misc.ChatBridgeUtils;
 import eu.lotusgaming.mc.misc.ChatbridgeEnums;
 import eu.lotusgaming.mc.misc.MySQL;
 import eu.lotusgaming.mc.misc.Playerdata;
+import eu.lotusgaming.mc.misc.Prefix;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
-import net.md_5.bungee.api.ChatColor;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.ProxyServer;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
-import net.md_5.bungee.api.event.ChatEvent;
-import net.md_5.bungee.api.plugin.Listener;
-import net.md_5.bungee.event.EventHandler;
 
-public class ChatBridgeToDiscord implements Listener{
+public class ChatBridgeToDiscord {
 	
 	JDA jda;
 	public ChatBridgeToDiscord(JDA jda) {
 		this.jda = jda;
 	}
 	
-	@EventHandler
-	public void onPlayerChat(ChatEvent event) {
-		if(event.getSender() instanceof ProxiedPlayer) {
-			ProxiedPlayer player = (ProxiedPlayer) event.getSender();
-			long channelId = ChatBridgeUtils.translateStringToLong(player.getServer().getInfo().getName());
-			String fancyName = ChatBridgeUtils.translateBCKeyToFancyName(player.getServer().getInfo().getName());
-			if(channelId == 0) {
-				
-			}else {
-				if(!event.isCommand()) {
-					if(event.getMessage().startsWith("@")) {
-						if(player.hasPermission("lgc.event.useStaffchat")) {
-							event.setCancelled(true);
-							String message = event.getMessage().substring(1);
-							if(!message.isBlank()) {
-								sendStaffchat(player, message);
-								for(ProxiedPlayer all : ProxyServer.getInstance().getPlayers()) {
-									all.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy("§7[§cStaffchat§7] §a" + fancyName + " §7- §6" + player.getName() + "§7: " + event.getMessage().substring(1)));
-								}
-							}
-						}else {
-							event.setCancelled(false);
-						}
-					}else {
-						sendChat(player, event.getMessage(), channelId);
-					}
+	//commands don't land in the PlayerChatEvent on velocity, so no isCommand() check needed anymore
+	@Subscribe
+	public void onPlayerChat(PlayerChatEvent event) {
+		Player player = event.getPlayer();
+		long channelId = ChatBridgeUtils.translateStringToLong(ChatBridgeUtils.getServerName(player));
+		if(channelId == 0) {
+			
+		}else {
+			if(event.getMessage().startsWith("@")) {
+				//staffchat moved to /sc, we can't cancel the message here anymore (velocity would kick the player)
+				if(player.hasPermission("lgc.event.useStaffchat")) {
+					LotusController lc = new LotusController();
+					player.sendMessage(LotusController.component(lc.getPrefix(Prefix.System) + "§7The staffchat is now §e/sc <Message>§7, your message was sent to the normal chat!"));
 				}
+			}else {
+				sendChat(player, event.getMessage(), channelId);
 			}
 		}
 	}
 	
-	void sendChat(ProxiedPlayer sender, String message, long channelId) {
+	void sendChat(Player sender, String message, long channelId) {
 		Guild guild = jda.getGuildById(ChatBridgeUtils.public_guild);
 		TextChannel channel = guild.getTextChannelById(channelId);
 		LotusController lc = new LotusController();
 		long timestamp = (System.currentTimeMillis() / 1000);
 		HashMap<ChatbridgeEnums, Boolean> map = ChatBridgeUtils.getChatbridgeSettings(sender.getUniqueId());
-		//String res = "**[**" + role + " **|** <t:" + timestamp + ":f> **]** " + sender.getName() + " (" + userId + "): " + message;
+		//String res = "**[**" + role + " **|** <t:" + timestamp + ":f> **]** " + sender.getUsername() + " (" + userId + "): " + message;
 		String klammerAuf = "**[** ";
 		String klammerZu = "**]** ";
 		String result = "";
@@ -77,7 +63,7 @@ public class ChatBridgeToDiscord implements Listener{
 		}
 		if(map.get(ChatbridgeEnums.SHOW_CLAN)) {
 			String clan = lc.getPlayerData(sender, Playerdata.Clan);
-			clan = ChatColor.stripColor(clan);
+			clan = LotusController.stripColor(clan);
 			result += clan + " **|** ";
 		}
 		result += "<t:" + timestamp + ":R> " + klammerZu;
@@ -87,7 +73,7 @@ public class ChatBridgeToDiscord implements Listener{
 				result += "(``" + nick + "``) ";
 			}
 		}
-		result += sender.getName();
+		result += sender.getUsername();
 		if(map.get(ChatbridgeEnums.SHOW_ID)) {
 			String userId = lc.getPlayerData(sender, Playerdata.LotusChangeID);
 			result += " (" + userId + "): ";
@@ -95,9 +81,9 @@ public class ChatBridgeToDiscord implements Listener{
 			result += ": ";
 		}
 		result += message;
-		result = ChatColor.stripColor(result);
+		result = LotusController.stripColor(result);
 		channel.sendMessage(result).queue(ra -> {
-			saveMessage(ra.getIdLong(), sender.getUniqueId().toString(), message, ChatBridgeUtils.translateBCKeyToFancyName(sender.getServer().getInfo().getName()));
+			saveMessage(ra.getIdLong(), sender.getUniqueId().toString(), message, ChatBridgeUtils.translateBCKeyToFancyName(ChatBridgeUtils.getServerName(sender)));
 		});
 	}
 	
@@ -113,17 +99,5 @@ public class ChatBridgeToDiscord implements Listener{
 		} catch (SQLException e) {
 			e.printStackTrace();
 		}
-	}
-	
-	void sendStaffchat(ProxiedPlayer sender, String message) {
-		Guild guild = jda.getGuildById(ChatBridgeUtils.staff_guild);
-		TextChannel channel = guild.getTextChannelById(ChatBridgeUtils.staff_chat);
-		LotusController lc = new LotusController();
-		long timestamp = (System.currentTimeMillis() / 1000);
-		String userId = lc.getPlayerData(sender, Playerdata.LotusChangeID);
-		String role = lc.getPlayerData(sender, Playerdata.PlayerGroup);
-		String server = ChatBridgeUtils.translateBCKeyToFancyName(sender.getServer().getInfo().getName());
-		String res = "**[**" + role + " **|** <t:" + timestamp + ":R> **|** " + server + "**]** " + sender.getName() + " (" + userId + "): " + message;
-		channel.sendMessage(res).queue();
 	}
 }

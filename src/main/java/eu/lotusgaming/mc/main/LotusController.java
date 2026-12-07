@@ -6,12 +6,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
 
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.misc.MySQL;
 import eu.lotusgaming.mc.misc.Playerdata;
 import eu.lotusgaming.mc.misc.Prefix;
-import net.md_5.bungee.api.ChatColor;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 public class LotusController {
 	
@@ -78,18 +79,18 @@ public class LotusController {
 	}
 	
 	//only used, when a never-joined player joins the network.
-	public void addPlayerLanguageWhenRegistered(ProxiedPlayer player) {
+	public void addPlayerLanguageWhenRegistered(Player player) {
 		playerLanguages.put(player.getUniqueId().toString(), "English");
-		Main.logger.info("Added " + player.getName() + " to the languageMap with default. | Source: LotusController#addPlayerLanguageWhenRegistered(PLAYER);");
+		Main.logger.info("Added " + player.getUsername() + " to the languageMap with default. | Source: LotusController#addPlayerLanguageWhenRegistered(PLAYER);");
 	}
 	
 	//This method is used if no spaceholders needs to be translated additionally.
-	public void sendMessageReady(ProxiedPlayer player, String path) {
-		player.sendMessage(TextComponent.fromLegacy(getPrefix(Prefix.MAIN) + sendMessageToFormat(player, path)));
+	public void sendMessageReady(Player player, String path) {
+		player.sendMessage(component(getPrefix(Prefix.MAIN) + sendMessageToFormat(player, path)));
 	}
 	
 	//This method is used if spaceholders needs to be translated before sending (or if the target is NOT a player).
-	public String sendMessageToFormat(ProxiedPlayer player, String path) {
+	public String sendMessageToFormat(Player player, String path) {
 		String toReturn = returnString(returnLanguage(player), path);
 		if(toReturn.equalsIgnoreCase("none")) {
 			return returnString("English", path);
@@ -99,7 +100,7 @@ public class LotusController {
 	}
 	
 	//This method is returns the player's selected language.
-	public String returnLanguage(ProxiedPlayer player) {
+	public String returnLanguage(Player player) {
 		String defaultLanguage = "English";
 		if(playerLanguages.containsKey(player.getUniqueId().toString())) {
 			defaultLanguage = playerLanguages.get(player.getUniqueId().toString());
@@ -108,8 +109,8 @@ public class LotusController {
 	}
 	
 	//This method is just for one string, the NoPerm one
-	public void noPerm(ProxiedPlayer player, String lackingPermissionNode) {
-		player.sendMessage(TextComponent.fromLegacy(getPrefix(Prefix.System) + sendMessageToFormat(player, "global.noPermission").replace("%permissionNode%", lackingPermissionNode)));
+	public void noPerm(Player player, String lackingPermissionNode) {
+		player.sendMessage(component(getPrefix(Prefix.System) + sendMessageToFormat(player, "global.noPermission").replace("%permissionNode%", lackingPermissionNode)));
 	}
 	
 	//This method returns the String from the language selected.
@@ -117,17 +118,32 @@ public class LotusController {
 		if(langMap.containsKey(language)) {
 			HashMap<String, String> localMap = langMap.get(language);
 			if(localMap.containsKey(path)) {
-				return ChatColor.translateAlternateColorCodes('&', localMap.get(path));
+				return translateColors(localMap.get(path));
 			}else {
 				return "The path '" + path + "' does not exist!";
 			}
 		}else {
-            Main.logger.warning("Language '" + language + "' does not exist. Falling back to English.");
+            Main.logger.warn("Language '" + language + "' does not exist. Falling back to English.");
 			return "The language '" + language + "' does not exist!";
 		}
 	}
 	
 	// < - - - END OF LANGUAGE SYSTEM - - - >
+	
+	//Velocity only knows Adventure Components, our texts still use the § codes.
+	public static Component component(String text) {
+		return LegacyComponentSerializer.legacySection().deserialize(text);
+	}
+	
+	//same as ChatColor.translateAlternateColorCodes('&', text) from bungee
+	public static String translateColors(String text) {
+		return text.replaceAll("&([0-9a-fA-Fk-oK-OrRxX])", "§$1");
+	}
+	
+	public static String stripColor(String text) {
+		if(text == null) return null;
+		return text.replaceAll("§[0-9a-fA-Fk-oK-OrRxX]", "");
+	}
 	
 	public void initPrefixSystem() {
 		if(!prefix.isEmpty()) prefix.clear();
@@ -179,7 +195,7 @@ public class LotusController {
 		return toReturn;
 	}
 	
-	public String getPlayerData(ProxiedPlayer player, Playerdata data) {
+	public String getPlayerData(Player player, Playerdata data) {
 		String toReturn = "";
 		try {
 			PreparedStatement ps = MySQL.getConnection().prepareStatement("SELECT " + data.getColumnName() + " FROM mc_users WHERE mcuuid = ?");
@@ -200,7 +216,7 @@ public class LotusController {
 		case "false": return false;
 		case "1": return true;
 		case "true": return true;
-		default: Main.logger.severe("Error in LotusController#translateBoolean() - expected 0,1,true,false but got " + input); return false;
+		default: Main.logger.error("Error in LotusController#translateBoolean() - expected 0,1,true,false but got " + input); return false;
 		}
 	}
 }

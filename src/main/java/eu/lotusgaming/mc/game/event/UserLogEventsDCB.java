@@ -3,15 +3,15 @@ package eu.lotusgaming.mc.game.event;
 
 import java.util.HashMap;
 
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.event.player.ServerConnectedEvent;
+
 import eu.lotusgaming.mc.misc.ChatBridgeUtils;
 import eu.lotusgaming.mc.misc.ChatbridgeEnums;
 import net.dv8tion.jda.api.JDA;
-import net.md_5.bungee.api.event.PlayerDisconnectEvent;
-import net.md_5.bungee.api.event.ServerSwitchEvent;
-import net.md_5.bungee.api.plugin.Listener;
-import net.md_5.bungee.event.EventHandler;
 
-public class UserLogEventsDCB implements Listener{
+public class UserLogEventsDCB {
 	
 	JDA jda;
 	public UserLogEventsDCB(JDA jda) {
@@ -20,15 +20,15 @@ public class UserLogEventsDCB implements Listener{
 	
 	
 	
-	@EventHandler
-	public void onServerSwitch(ServerSwitchEvent event) {
+	@Subscribe
+	public void onServerSwitch(ServerConnectedEvent event) {
 		String server_old = "";
-		String playername = event.getPlayer().getName();
-		if(event.getFrom() != null) {
-			server_old = event.getFrom().getName();
+		String playername = event.getPlayer().getUsername();
+		if(event.getPreviousServer().isPresent()) {
+			server_old = event.getPreviousServer().get().getServerInfo().getName();
 		}
 		HashMap<ChatbridgeEnums, Boolean> map = ChatBridgeUtils.getChatbridgeSettings(event.getPlayer().getUniqueId());
-		String server_new = event.getPlayer().getServer().getInfo().getName();
+		String server_new = event.getServer().getServerInfo().getName();
 		if(server_old.isBlank()) {
 			if(map.get(ChatbridgeEnums.SHOW_JOIN)) {
 				jda.getGuildById(ChatBridgeUtils.public_guild).getTextChannelById(ChatBridgeUtils.translateStringToLong(server_new)).sendMessage("**" + playername + "** has joined the server.").queue();
@@ -41,13 +41,13 @@ public class UserLogEventsDCB implements Listener{
 		}
 	}
 	
-	@EventHandler
-	public void onPlayerDisconnect(PlayerDisconnectEvent event) {
-		String playername = event.getPlayer().getName();
+	@Subscribe
+	public void onPlayerDisconnect(DisconnectEvent event) {
+		String playername = event.getPlayer().getUsername();
 		String server = "";
 		HashMap<ChatbridgeEnums, Boolean> map = ChatBridgeUtils.getChatbridgeSettings(event.getPlayer().getUniqueId());
-		if(event.getPlayer().getServer() != null) {
-			server = event.getPlayer().getServer().getInfo().getName();
+		if(event.getPlayer().getCurrentServer().isPresent()) {
+			server = ChatBridgeUtils.getServerName(event.getPlayer());
 			if(map.get(ChatbridgeEnums.SHOW_QUIT)) {
 				jda.getGuildById(ChatBridgeUtils.public_guild).getTextChannelById(ChatBridgeUtils.translateStringToLong(server)).sendMessage("**" + playername + "** has left the server.").queue();
 			}

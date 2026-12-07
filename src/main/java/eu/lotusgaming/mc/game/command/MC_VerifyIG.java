@@ -5,49 +5,46 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.proxy.Player;
+
 import eu.lotusgaming.mc.bot.command.MC_Verify;
 import eu.lotusgaming.mc.main.LotusController;
 import eu.lotusgaming.mc.main.Main;
 import eu.lotusgaming.mc.misc.MySQL;
 import eu.lotusgaming.mc.misc.Prefix;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.CommandSender;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
-import net.md_5.bungee.api.plugin.Command;
 
-public class MC_VerifyIG extends Command{
-
-	public MC_VerifyIG(String name) {
-		super(name);
-	}
+public class MC_VerifyIG implements SimpleCommand{
 
 	@Override
-	public void execute(CommandSender sender, String[] args) {
-		if(!(sender instanceof ProxiedPlayer)) {
+	public void execute(Invocation invocation) {
+		CommandSource sender = invocation.source();
+		String[] args = invocation.arguments();
+		if(!(sender instanceof Player)) {
 			Main.logger.info("Please execute this command ingame.");
 		}else {
-			ProxiedPlayer player = (ProxiedPlayer) sender;
+			Player player = (Player) sender;
 			LotusController lc = new LotusController();
 			if(args.length == 2) {
 				String service = args[0];
 				String code = args[1];
 				if(service.equalsIgnoreCase("discord")) {
-					if(Main.hashName.containsKey(player.getName())) {
-						String codeToMatch = Main.hashName.get(player.getName());
-						long userId = Main.hashId.get(player.getName());
+					if(Main.hashName.containsKey(player.getUsername())) {
+						String codeToMatch = Main.hashName.get(player.getUsername());
+						long userId = Main.hashId.get(player.getUsername());
 						if(code.equalsIgnoreCase(codeToMatch)) {
 							String uuid = player.getUniqueId().toString();
-							MC_Verify.sendMessageSuccess(player.getName(), uuid, userId);
-							player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "You've been verified successfully."));
+							MC_Verify.sendMessageSuccess(player.getUsername(), uuid, userId);
+							player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "You've been verified successfully."));
 						}else {
-							player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§cThe code you entered is wrong. Please restart the verification process."));
-							MC_Verify.sendMessageError(player.getName(), userId);
-							Main.hashId.remove(player.getName());
-							Main.hashName.remove(player.getName());
+							player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§cThe code you entered is wrong. Please restart the verification process."));
+							MC_Verify.sendMessageError(player.getUsername(), userId);
+							Main.hashId.remove(player.getUsername());
+							Main.hashName.remove(player.getUsername());
 						}
 					}else {
-						player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§cYou don't have an outstanding verification process."));
+						player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§cYou don't have an outstanding verification process."));
 					}
 				}else if(service.equalsIgnoreCase("website")) {
 					boolean hasAccount = false;
@@ -57,7 +54,7 @@ public class MC_VerifyIG extends Command{
 						ResultSet rs = ps.executeQuery();
 						if(rs.next()) {
 							hasAccount = true;
-							Main.logger.info(player.getName() + " has a website account at ID " + rs.getInt("id"));
+							Main.logger.info(player.getUsername() + " has a website account at ID " + rs.getInt("id"));
 						}
 					} catch (SQLException e) {
 						e.printStackTrace();
@@ -68,18 +65,18 @@ public class MC_VerifyIG extends Command{
 							ps.setString(1, player.getUniqueId().toString());
 							ps.setString(2, code);
 							ps.executeUpdate();
-							player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§aYou've verified yourself for the website!"));
+							player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§aYou've verified yourself for the website!"));
 						} catch (SQLException e) {
 							e.printStackTrace();
 						}
 					}else {
-						player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§cThe code has not been found in the system!"));
+						player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§cThe code has not been found in the system!"));
 					}
 				}else {
-					player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§7Usage: /verify <discord|website> <Code>"));
+					player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§7Usage: /verify <discord|website> <Code>"));
 				}
 			}else {
-				player.sendMessage(ChatMessageType.CHAT, TextComponent.fromLegacy(lc.getPrefix(Prefix.MAIN) + "§7Usage: /verify <discord|website> <Code>"));
+				player.sendMessage(LotusController.component(lc.getPrefix(Prefix.MAIN) + "§7Usage: /verify <discord|website> <Code>"));
 			}
 		}
 	}

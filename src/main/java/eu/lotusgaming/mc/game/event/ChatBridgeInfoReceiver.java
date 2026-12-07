@@ -3,23 +3,25 @@ package eu.lotusgaming.mc.game.event;
 
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteStreams;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.PluginMessageEvent;
 
+import eu.lotusgaming.mc.main.Main;
 import eu.lotusgaming.mc.misc.ChatBridgeUtils;
 import net.dv8tion.jda.api.JDA;
-import net.md_5.bungee.api.event.PluginMessageEvent;
-import net.md_5.bungee.api.plugin.Listener;
-import net.md_5.bungee.event.EventHandler;
 
-public class ChatBridgeInfoReceiver implements Listener{
+public class ChatBridgeInfoReceiver {
 	
 	JDA jda;
 	public ChatBridgeInfoReceiver(JDA jda) {
 		this.jda = jda;
 	}
 	
-	@EventHandler
+	@Subscribe
 	public void onPluginMessage(PluginMessageEvent event) {
-		if(event.getTag().equalsIgnoreCase("lgc:dccb")) {
+		if(event.getIdentifier().equals(Main.DCCB_CHANNEL)) {
+			//the message is only for us, the client doesn't need it
+			event.setResult(PluginMessageEvent.ForwardResult.handled());
 			ByteArrayDataInput input = ByteStreams.newDataInput(event.getData());
 			String[] data = input.readUTF().split("-;-");
 			String old_long = data[0];

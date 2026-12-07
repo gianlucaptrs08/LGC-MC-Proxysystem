@@ -23,16 +23,14 @@
     </developers>
 
     <properties>
-    	<javaVersion>17</javaVersion>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- Project Versions -->
-        <bungeecord-api.version>1.21-R0.2</bungeecord-api.version>
+        <velocity-api.version>4.3.1</velocity-api.version>
         <Simple-Yaml.version>1.8.4</Simple-Yaml.version>
         <JDA.version>5.3.2</JDA.version>
-        <gson.version>2.11.0</gson.version>
+        <mysql.version>9.7.0</mysql.version>
     </properties>
 
     <repositories>
@@ -42,16 +40,16 @@
         </repository>
 
         <repository>
-            <id>bungeecord-repo</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
     </repositories>
 
     <dependencies>
         <dependency>
-            <groupId>net.md-5</groupId>
-            <artifactId>bungeecord-api</artifactId>
-            <version>${bungeecord-api.version}</version>
+            <groupId>com.velocitypowered</groupId>
+            <artifactId>velocity-api</artifactId>
+            <version>${velocity-api.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -73,10 +71,19 @@
 			</exclusions>
 		</dependency>
 		
+		<!-- gson ist schon in velocity drin -->
 		<dependency>
-    		<groupId>com.google.code.gson</groupId>
-    		<artifactId>gson</artifactId>
-    		<version>${gson.version}</version>
+			<groupId>com.google.code.gson</groupId>
+			<artifactId>gson</artifactId>
+			<version>2.14.0</version>
+			<scope>provided</scope>
+		</dependency>
+
+		<!-- Velocity bringt (anders als Bungee) keinen MySQL Treiber mit -->
+		<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+			<version>${mysql.version}</version>
 		</dependency>
     </dependencies>
 
@@ -137,10 +144,21 @@
         </pluginManagement>
 
         <plugins>
+            <!-- ab Java 23 laufen Annotation Processor nicht mehr von selbst, ohne das fehlt die velocity-plugin.json -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-proc:full</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.1</version>
+                <version>3.6.2</version>
                 <!--
                 If a dependency needs to be shaded, this configuration ensures that there is no conflict
                 between dependency resources. Warning from other dependencies might appear, though, we can't control that.
@@ -172,6 +190,12 @@
                             </includes>
                         </filter>
                     </filters>
+                    <relocations>
+                        <relocation>
+                            <pattern>org.yaml.snakeyaml</pattern>
+                            <shadedPattern>eu.lotusgaming.mc.libs.snakeyaml</shadedPattern>
+                        </relocation>
+                    </relocations>
                 </configuration>
                 <executions>
                     <execution>
