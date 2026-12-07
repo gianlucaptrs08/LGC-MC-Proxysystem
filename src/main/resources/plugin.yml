@@ -1,6 +1,0 @@
-name: LGC_Proxysystem
-author: MauriceLPs
-version: 1.2.1.4s
-main: eu.lotusgaming.mc.main.Main
-libraries:
-  - net.dv8tion:JDA:${JDA.version}
